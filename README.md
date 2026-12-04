@@ -9,7 +9,7 @@
 
 *Evidence-grounded incident investigation for code repositories. Retrieve the relevant source, verify the facts, and investigate with citations instead of guesswork.*
 
-[Overview](#overview) · [Architecture](#architecture) · [Quick start](#quick-start) · [API](#api) · [Evaluation](#evaluation) · [Documentation](#documentation)
+[Overview](#overview) · [Architecture](#architecture) · [Results](#results-at-a-glance) · [Quick start](#quick-start) · [API](#api) · [Evaluation](#evaluation) · [Documentation](#documentation)
 </div>
 
 ## Overview
@@ -86,6 +86,17 @@ The v2 baseline covers 120 answerable and 40 unanswerable questions across `rq`,
 | Guard AUROC | 0.792 | [0.709, 0.873] | 160 |
 
 The v2 guard accepted all unanswerable questions at the registered threshold of `0.5`; threshold re-validation is deferred to the held-out evaluation. These development results do not establish production readiness.
+
+### V2 answer quality baseline
+
+LLM-judge scores from 235 answerable records across all four repositories. Judge: `gemini-3.5-flash-lite` via RAGAS faithfulness and answer-relevancy prompts. 245 `generation_unavailable` outcomes excluded; 6 records failed with server error and are excluded from the mean. Full report: [`evaluation/results/eval_summary_2026-12-04.md`](evaluation/results/eval_summary_2026-12-04.md).
+
+| Measure | Score | Scored records | Judge |
+|---|---:|---:|---|
+| Faithfulness | **0.991** | 235 | gemini-3.5-flash-lite |
+| Answer relevancy | **0.963** | 235 | gemini-3.5-flash-lite |
+| Citation validity | **99.2%** (498/502) | 480 | deterministic |
+| Grounded answers | **100%** (502/502) | 480 | deterministic |
 
 ## Quick start
 
@@ -185,20 +196,6 @@ Offline retrieval uses committed fixtures and cached query embeddings; answer ev
 The provisional v1 development dataset contains 33 answerable and 15 unanswerable questions. The frozen v2 development baseline contains 160 questions across four repositories; neither is a held-out benchmark, and both have limitations. The v2 guard accepted all 40 unanswerable questions at threshold `0.5`.
 
 See the [evaluation guide](evaluation/README.md), [repository data cards](evaluation/repos/README.md), and [dataset protocol](docs/architecture-review/15-evaluation-dataset-protocol.md) for methods, data, artifacts, and limits. Detailed v1 and v2 development retrieval and guard results are in the [metrics reference](docs/reference/metrics.md).
-
-## Evaluation Results (2026-12-04)
-
-### Retrieval (development set)
-- Hit@5: 15/16 (93.8%) at 100/20 chunking
-- Guard false-accept rate: 4/8 (50%) — fixed in item 3
-
-### Generation Quality (RAGAS, gemini-3.5-flash-lite judge)
-- Faithfulness: **0.991** (235 records)
-- Answer Relevancy: **0.963** (235 records)
-
-### Citation Validity (item 34, 480 live investigations)
-- Valid quotes: 498/502 (99.2%)
-- Grounded answers: 502/502 (100%)
 
 ## Quality checks
 
