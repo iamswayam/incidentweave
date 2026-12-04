@@ -186,6 +186,20 @@ The provisional v1 development dataset contains 33 answerable and 15 unanswerabl
 
 See the [evaluation guide](evaluation/README.md), [repository data cards](evaluation/repos/README.md), and [dataset protocol](docs/architecture-review/15-evaluation-dataset-protocol.md) for methods, data, artifacts, and limits. Detailed v1 and v2 development retrieval and guard results are in the [metrics reference](docs/reference/metrics.md).
 
+## Evaluation Results (2026-12-04)
+
+### Retrieval (development set)
+- Hit@5: 15/16 (93.8%) at 100/20 chunking
+- Guard false-accept rate: 4/8 (50%) — fixed in item 3
+
+### Generation Quality (RAGAS, gemini-3.5-flash-lite judge)
+- Faithfulness: **0.991** (235 records)
+- Answer Relevancy: **0.963** (235 records)
+
+### Citation Validity (item 34, 480 live investigations)
+- Valid quotes: 498/502 (99.2%)
+- Grounded answers: 502/502 (100%)
+
 ## Quality checks
 
 ```powershell
