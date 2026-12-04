@@ -6,10 +6,17 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from evaluation.gemini_key_rotation import (
+    AllKeysExhausted,
+    GeminiApiKey,
+    GeminiKeyPool,
+    configure_key_logging,
+)
 from evaluation.offline_eval_adapter import load_offline_eval_data
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,7 +24,7 @@ RUN_FILES = tuple(
     ROOT / "evaluation" / "results" / "runs" / f"end_to_end_dev_run_{repo}_2026-11-23.json"
     for repo in ("rq", "kopf", "luigi", "client_python")
 )
-JUDGE_MODEL = "gemini-2.5-flash"
+JUDGE_MODEL = "gemini-1.5-flash-latest"
 
 
 def _finite_score(value: Any) -> float | None:
@@ -54,22 +61,26 @@ def main() -> None:
     from deepeval.models import DeepEvalBaseLLM
     from deepeval.test_case import LLMTestCase
     from langchain_google_genai import ChatGoogleGenerativeAI
+    from pydantic import BaseModel
 
-    from app.config import settings
-
-    if not settings.gemini_api_key:
-        raise ValueError("GEMINI_API_KEY must be configured to run the DeepEval report")
+    key_pool = GeminiKeyPool.from_environment()
+    configure_key_logging()
 
     class GeminiJudge(DeepEvalBaseLLM):
         def __init__(self) -> None:
-            self._model = ChatGoogleGenerativeAI(
+            super().__init__(model=JUDGE_MODEL)
+
+        @staticmethod
+        def _model_for(key: GeminiApiKey) -> Any:
+            return ChatGoogleGenerativeAI(
                 model=JUDGE_MODEL,
-                google_api_key=settings.gemini_api_key,
+                google_api_key=key.value,
                 temperature=0,
+                max_retries=1,
             )
 
-        def load_model(self) -> Any:
-            return self._model
+        def load_model(self) -> GeminiJudge:
+            return self
 
         @staticmethod
         def _text(response: Any) -> str:
@@ -84,11 +95,37 @@ def main() -> None:
                 )
             raise TypeError("Gemini judge returned non-text content")
 
-        def generate(self, prompt: str) -> str:
-            return self._text(self._model.invoke(prompt))
+        def generate(
+            self,
+            prompt: str,
+            schema: type[BaseModel] | None = None,
+        ) -> str | BaseModel:
+            def request(key: GeminiApiKey) -> Any:
+                model = self._model_for(key)
+                if schema is not None:
+                    model = model.with_structured_output(schema)
+                return model.invoke(prompt)
 
-        async def a_generate(self, prompt: str) -> str:
-            return self._text(await self._model.ainvoke(prompt))
+            response = key_pool.call(request)
+            if isinstance(response, BaseModel):
+                return response
+            return self._text(response)
+
+        async def a_generate(
+            self,
+            prompt: str,
+            schema: type[BaseModel] | None = None,
+        ) -> str | BaseModel:
+            async def request(key: GeminiApiKey) -> Any:
+                model = self._model_for(key)
+                if schema is not None:
+                    model = model.with_structured_output(schema)
+                return await model.ainvoke(prompt)
+
+            response = await key_pool.acall(request)
+            if isinstance(response, BaseModel):
+                return response
+            return self._text(response)
 
         def get_model_name(self) -> str:
             return JUDGE_MODEL
@@ -108,6 +145,7 @@ def main() -> None:
     ]
     record_scores = []
     metric_values = {name: [] for name in metrics}
+    started_at = time.perf_counter()
     for record_index, test_case in enumerate(test_cases):
         record_result: dict[str, Any] = {"record_index": record_index}
         for name, metric in metrics.items():
@@ -124,6 +162,8 @@ def main() -> None:
     metric_summary = {
         name: {
             "mean": sum(scores) / len(scores) if scores else None,
+            "min": min(scores) if scores else None,
+            "max": max(scores) if scores else None,
             "scored_count": len(scores),
         }
         for name, scores in metric_values.items()
@@ -132,6 +172,8 @@ def main() -> None:
         "generated_at": datetime.now(UTC).isoformat(),
         "framework": "deepeval",
         "judge": {"provider": "Gemini", "model": JUDGE_MODEL},
+        "key_usage": key_pool.statistics(),
+        "duration_seconds": time.perf_counter() - started_at,
         "source_files": [path.name for path in run_files],
         "summary": summary,
         "metrics": metric_summary,
@@ -150,4 +192,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except AllKeysExhausted:
+        print("All keys exhausted.")
+        raise SystemExit(1) from None

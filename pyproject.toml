@@ -25,9 +25,11 @@ local-embeddings = [
     "fastembed==0.9.1",
 ]
 eval-frameworks = [
-    "ragas>=0.2,<1.0",
-    "deepeval>=1.0,<2.0",
+    "ragas>=0.4.4,<1.0",
+    "deepeval>=4.3.7,<5.0",
     "langchain-google-genai>=4.0,<5.0",
+    "langchain-community>=0.4.2,<1.0",
+    "pillow>=10",
 ]
 
 [dependency-groups]

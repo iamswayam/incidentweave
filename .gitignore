@@ -23,6 +23,8 @@ evaluation/results/runs/*
 evaluation/results/evaluation_report.json
 evaluation/results/ragas_report_*.json
 evaluation/results/deepeval_report_*.json
+evaluation/results/ragas_checkpoint.json
+evaluation/results/ragas_checkpoint.json.tmp
 
 # Tool worktrees
 .kilo/
