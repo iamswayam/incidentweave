@@ -12,6 +12,7 @@ Repository-specific baselines for `batch-processing-service` and `lifeos` are un
 
 ## Generated output
 
+- [`eval_summary_2026-12-04.md`](eval_summary_2026-12-04.md) — RAGAS baseline scores and run notes for the 2026-12-04 development evaluation.
 - `runs/` contains ignored timestamped run artifacts; `.gitkeep` is retained. The four registered item 34 development run sets below are intentional committed exceptions:
   - [`end_to_end_dev_run_rq_2026-11-23.json`](runs/end_to_end_dev_run_rq_2026-11-23.json)
   - [`end_to_end_dev_run_kopf_2026-11-23.json`](runs/end_to_end_dev_run_kopf_2026-11-23.json)
