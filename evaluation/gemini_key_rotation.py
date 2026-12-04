@@ -51,8 +51,7 @@ class GeminiKeyPool:
 
         now = clock()
         self._states = [
-            _KeyState(key=key, tokens=float(requests_per_minute), updated_at=now)
-            for key in keys
+            _KeyState(key=key, tokens=float(requests_per_minute), updated_at=now) for key in keys
         ]
         self._capacity = float(requests_per_minute)
         self._refill_rate = requests_per_minute / 60.0
@@ -117,9 +116,7 @@ class GeminiKeyPool:
                     self._api_call_count += 1
                     return chosen.key
 
-                wait_seconds = min(
-                    (1.0 - state.tokens) / self._refill_rate for state in active
-                )
+                wait_seconds = min((1.0 - state.tokens) / self._refill_rate for state in active)
             self._sleep(wait_seconds)
 
     @staticmethod
@@ -147,9 +144,7 @@ class GeminiKeyPool:
 
     def _remove_key(self, key: GeminiApiKey) -> None:
         with self._lock:
-            self._states = [
-                state for state in self._states if state.key.index != key.index
-            ]
+            self._states = [state for state in self._states if state.key.index != key.index]
         logger.error("key %d removed — invalid", key.index)
 
     def _record_quota_hit(self, key: GeminiApiKey) -> None:
@@ -220,9 +215,7 @@ class _KeyRedactionFilter(logging.Filter):
     def __init__(self) -> None:
         super().__init__()
         self._secrets = tuple(
-            value
-            for index in range(1, 7)
-            if (value := os.environ.get(f"GEMINI_API_KEY_{index}"))
+            value for index in range(1, 7) if (value := os.environ.get(f"GEMINI_API_KEY_{index}"))
         )
 
     def filter(self, record: logging.LogRecord) -> bool:

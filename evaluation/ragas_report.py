@@ -80,12 +80,16 @@ def _load_checkpoint(
     record_count: int,
 ) -> tuple[dict[int, dict[str, Any]], dict[str, Any], float]:
     if not path.exists():
-        return {}, {
-            "keys_used": [],
-            "api_call_count": 0,
-            "quota_hit_count": 0,
-            "rotation_count": 0,
-        }, 0.0
+        return (
+            {},
+            {
+                "keys_used": [],
+                "api_call_count": 0,
+                "quota_hit_count": 0,
+                "rotation_count": 0,
+            },
+            0.0,
+        )
 
     try:
         checkpoint = json.loads(path.read_text(encoding="utf-8"))
@@ -132,9 +136,8 @@ def _load_checkpoint(
     if not isinstance(key_usage, Mapping):
         raise TypeError(f"{path}: checkpoint key_usage must be an object")
     keys_used = key_usage.get("keys_used")
-    if (
-        not isinstance(keys_used, list)
-        or any(not isinstance(index, int) or isinstance(index, bool) for index in keys_used)
+    if not isinstance(keys_used, list) or any(
+        not isinstance(index, int) or isinstance(index, bool) for index in keys_used
     ):
         raise ValueError(f"{path}: checkpoint key_usage.keys_used must be integer indices")
     usage: dict[str, Any] = {"keys_used": sorted(set(keys_used))}
@@ -348,8 +351,7 @@ def main() -> None:
     if _pending_record_indices(record_scores, len(samples)):
         raise ValueError(f"{CHECKPOINT_PATH}: checkpoint is missing evaluated records")
     score_rows = [
-        {name: record_scores[index][name] for name in METRIC_NAMES}
-        for index in range(len(samples))
+        {name: record_scores[index][name] for name in METRIC_NAMES} for index in range(len(samples))
     ]
     metric_summary = {}
     for name in METRIC_NAMES:
