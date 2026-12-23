@@ -22,7 +22,7 @@ dependencies = [
 
 [project.optional-dependencies]
 local-embeddings = [
-    "fastembed==0.9.1",
+    "fastembed==0.10.0",
 ]
 eval-frameworks = [
     "ragas>=0.4.4,<1.0",
